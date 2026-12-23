@@ -80,28 +80,37 @@ v=document.getElementById('v');
 let tersambung=false,timer=null;
 sp.oninput=()=>v.textContent=sp.value;
 function log(html){logEl.innerHTML=html}
+const jaringanContoh=[
+  {ssid:'KENZ-ESP32',esp:true,sinyal:'sinyal kuat'},
+  {ssid:'WiFi Rumah',esp:false,sinyal:'sinyal sedang'},
+  {ssid:'IndiHome-5G',esp:false,sinyal:'sinyal sedang'},
+  {ssid:'HP Tetangga',esp:false,sinyal:'sinyal lemah'}
+];
 document.getElementById('scan').onclick=()=>{
   log('<span class="prompt">kenz@esp32:~$</span> pindai\n<span class="dim">memindai jaringan wifi...</span>');
   daftar.innerHTML='';
   setTimeout(()=>{
     log('<span class="prompt">kenz@esp32:~$</span> pindai\n'+
-        '<span class="dim">2 jaringan ditemukan</span>\n'+
-        '<span class="prompt">[OK]</span> KENZ-ESP32 <span class="dim">esp32, sinyal kuat</span>\n'+
-        '<span class="dim">[--] WiFi Rumah bukan esp32</span>');
-    daftar.innerHTML=
-      '<div class="net"><div><div class="nama">KENZ-ESP32</div>'+
-      '<div class="ket">ESP32 &middot; sinyal kuat</div></div>'+
-      '<button id="sambung">SAMBUNG</button></div>';
-    document.getElementById('sambung').onclick=sambung;
+        '<span class="dim">'+jaringanContoh.length+' jaringan ditemukan, pilih salah satu</span>\n'+
+        '<span class="prompt">[OK]</span> KENZ-ESP32 <span class="dim">esp32 terdeteksi</span>');
+    daftar.innerHTML=jaringanContoh.map((j,i)=>
+      '<div class="net"><div><div class="nama">'+j.ssid+'</div>'+
+      '<div class="ket">'+(j.esp?'ESP32 terdeteksi':'belum dikenal')+' &middot; '+j.sinyal+'</div></div>'+
+      '<button data-pilih="'+i+'">PILIH</button></div>').join('');
+    daftar.querySelectorAll('[data-pilih]').forEach(b=>{
+      b.onclick=()=>sambung(jaringanContoh[Number(b.dataset.pilih)]);
+    });
   },700);
 };
-function sambung(){
-  statusEl.innerHTML='<span class="warn">[..]</span> menyambung ke KENZ-ESP32...';
+function sambung(j){
+  statusEl.innerHTML='<span class="warn">[..]</span> menyambung ke '+j.ssid+'...';
   setTimeout(()=>{
     tersambung=true;
-    statusEl.innerHTML='<span class="prompt">[OK]</span> tersambung ke KENZ-ESP32 &middot; 192.168.4.1';
-    log('<span class="prompt">kenz@esp32:~$</span> sambung KENZ-ESP32\n'+
-        '<span class="prompt">[OK]</span> terhubung, siap digerakkan\n'+
+    statusEl.innerHTML='<span class="prompt">[OK]</span> tersambung ke '+j.ssid+
+      (j.esp?' &middot; 192.168.4.1':' <span class="dim">(bukan esp32 kita)</span>');
+    log('<span class="prompt">kenz@esp32:~$</span> sambung '+j.ssid+'\n'+
+        (j.esp?'<span class="prompt">[OK]</span> terhubung, siap digerakkan'
+              :'<span class="warn">[!!]</span> terhubung, tapi ini bukan esp32 kita')+'\n'+
         '<span class="prompt">kenz@esp32:~$</span> <span class="kursor"></span>');
   },800);
 }
