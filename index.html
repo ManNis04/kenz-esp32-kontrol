@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>KENZ ESP32 Kontrol</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:ui-monospace,Menlo,Consolas,monospace;background:#050807;color:#b7f0c9;margin:0}
+.wrap{max-width:430px;margin:0 auto;padding:16px 14px 26px}
+.bar{display:flex;align-items:center;gap:8px;border:1px solid #1d3a28;border-bottom:0;
+  border-radius:12px 12px 0 0;background:#0b120d;padding:10px 12px}
+.dot{width:11px;height:11px;border-radius:50%}
+.bar .judul{margin-left:6px;font-size:13px;color:#7fae8f}
+.term{border:1px solid #1d3a28;border-radius:0 0 12px 12px;background:#070b08;
+  padding:14px 12px 16px;box-shadow:0 0 24px #22b57322}
+h1{font-size:19px;margin:0;color:#eafff1;letter-spacing:.5px}
+.sub{color:#7fae8f;font-size:12px;margin:4px 0 14px}
+.prompt{color:#39d98a}.dim{color:#7fae8f}.warn{color:#ffd166}.err{color:#ff7b72}
+.log{font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-word;min-height:118px}
+button{font-family:inherit;cursor:pointer}
+.scan{width:100%;height:46px;margin-top:12px;border:1px solid #39d98a;border-radius:8px;
+  background:#0e2417;color:#39d98a;font-size:14px;font-weight:700}
+.scan:active{background:#39d98a;color:#04120a}
+.net{display:flex;align-items:center;gap:10px;border:1px solid #1d3a28;border-radius:8px;
+  padding:10px 12px;margin-top:10px;background:#0b120d}
+.net .nama{color:#eafff1;font-weight:700;font-size:14px}
+.net .ket{color:#7fae8f;font-size:11px}
+.net button{margin-left:auto;border:1px solid #39d98a;border-radius:6px;background:transparent;
+  color:#39d98a;font-weight:700;padding:8px 12px}
+label{font-size:12px;color:#7fae8f;display:block;margin-top:14px}
+input[type=text]{width:100%;margin-top:6px;background:#0b120d;border:1px solid #1d3a28;
+  border-radius:8px;color:#eafff1;font-family:inherit;font-size:14px;padding:11px 12px}
+.status{margin-top:16px;font-size:13px}
+.pad{display:grid;grid-template-columns:84px 84px 84px;gap:10px;justify-content:center;margin:14px 0 4px}
+.pad button{height:70px;border:1px solid #2b5c3e;border-radius:10px;background:#0b120d;
+  color:#39d98a;font-size:24px;touch-action:none}
+.pad button:active,.pad button.aktif{background:#39d98a;color:#04120a}
+.pad .stop{border-color:#7a2b2b;color:#ff7b72;font-size:14px;font-weight:800}
+.pad .stop:active{background:#e23b3b;color:#fff}
+label.kec{display:flex;justify-content:space-between;color:#b7f0c9;font-size:13px}
+input[type=range]{width:100%;height:34px;accent-color:#39d98a}
+.hint{color:#7fae8f;font-size:12px;margin:2px 0 0}
+.kursor{display:inline-block;width:8px;height:15px;background:#39d98a;vertical-align:-2px;
+  animation:kedip 1s steps(1) infinite}
+@keyframes kedip{50%{opacity:0}}
+</style></head><body><div class="wrap">
+<div class="bar"><span class="dot" style="background:#e23b3b"></span>
+<span class="dot" style="background:#ffd166"></span>
+<span class="dot" style="background:#39d98a"></span>
+<span class="judul">kenz@esp32: ~/kontrol</span></div>
+<div class="term">
+<h1>KENZ ESP32 KONTROL</h1>
+<div class="sub">jaringan esp32 &middot; sambung &middot; gerakkan</div>
+
+<div class="log" id="log"><span class="prompt">kenz@esp32:~$</span> siap
+<span class="dim">tekan PINDAI untuk melihat jaringan di sekitar</span>
+<span class="prompt">kenz@esp32:~$</span> <span class="kursor"></span></div>
+
+<button class="scan" id="scan">[ PINDAI JARINGAN ]</button>
+<div id="daftar"></div>
+
+<label>sandi esp32</label>
+<input type="text" id="sandi" value="kenz1234">
+
+<div class="status" id="status"><span class="warn">[ ]</span> belum tersambung</div>
+
+<div class="pad">
+<span></span><button data-dir="maju">&#9650;</button><span></span>
+<button data-dir="kiri">&#9664;</button><button class="stop" id="stop">STOP</button><button data-dir="kanan">&#9654;</button>
+<span></span><button data-dir="mundur">&#9660;</button><span></span>
+</div>
+
+<label class="kec"><span>kecepatan</span><span id="v">150</span></label>
+<input type="range" id="sp" min="60" max="200" value="150">
+<p class="hint"># tahan tombol untuk bergerak, lepas = berhenti</p>
+</div></div>
+<script>
+const logEl=document.getElementById('log'),daftar=document.getElementById('daftar'),
+statusEl=document.getElementById('status'),sp=document.getElementById('sp'),
+v=document.getElementById('v');
+let tersambung=false,timer=null;
+sp.oninput=()=>v.textContent=sp.value;
+function log(html){logEl.innerHTML=html}
+document.getElementById('scan').onclick=()=>{
+  log('<span class="prompt">kenz@esp32:~$</span> pindai\n<span class="dim">memindai jaringan wifi...</span>');
+  daftar.innerHTML='';
+  setTimeout(()=>{
+    log('<span class="prompt">kenz@esp32:~$</span> pindai\n'+
+        '<span class="dim">2 jaringan ditemukan</span>\n'+
+        '<span class="prompt">[OK]</span> KENZ-ESP32 <span class="dim">esp32, sinyal kuat</span>\n'+
+        '<span class="dim">[--] WiFi Rumah bukan esp32</span>');
+    daftar.innerHTML=
+      '<div class="net"><div><div class="nama">KENZ-ESP32</div>'+
+      '<div class="ket">ESP32 &middot; sinyal kuat</div></div>'+
+      '<button id="sambung">SAMBUNG</button></div>';
+    document.getElementById('sambung').onclick=sambung;
+  },700);
+};
+function sambung(){
+  statusEl.innerHTML='<span class="warn">[..]</span> menyambung ke KENZ-ESP32...';
+  setTimeout(()=>{
+    tersambung=true;
+    statusEl.innerHTML='<span class="prompt">[OK]</span> tersambung ke KENZ-ESP32 &middot; 192.168.4.1';
+    log('<span class="prompt">kenz@esp32:~$</span> sambung KENZ-ESP32\n'+
+        '<span class="prompt">[OK]</span> terhubung, siap digerakkan\n'+
+        '<span class="prompt">kenz@esp32:~$</span> <span class="kursor"></span>');
+  },800);
+}
+function kirim(dir){
+  if(!tersambung){
+    statusEl.innerHTML='<span class="err">[!!]</span> sambungkan dulu ke KENZ-ESP32';
+    return;
+  }
+  log('<span class="prompt">kenz@esp32:~$</span> gerak '+dir+' '+sp.value+'\n'+
+      (dir==='stop'?'<span class="warn">[STOP]</span> motor berhenti'
+                   :'<span class="prompt">[OK]</span> motor '+dir));
+}
+document.querySelectorAll('[data-dir]').forEach(b=>{
+  const mulai=e=>{e.preventDefault();b.classList.add('aktif');kirim(b.dataset.dir);
+    timer=setInterval(()=>kirim(b.dataset.dir),200)};
+  const selesai=()=>{b.classList.remove('aktif');clearInterval(timer);kirim('stop')};
+  b.addEventListener('pointerdown',mulai);
+  b.addEventListener('pointerup',selesai);
+  b.addEventListener('pointerleave',selesai);
+  b.addEventListener('pointercancel',selesai);
+});
+document.getElementById('stop').onclick=()=>kirim('stop');
+</script></body></html>
